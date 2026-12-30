@@ -12,33 +12,7 @@
 
 ## 界面预览
 
-**链接下载 · 浅色**
-
-![链接下载 · 浅色](docs/screenshots/01-download-light.png)
-
-**链接下载 · 深色**
-
-![链接下载 · 深色](docs/screenshots/02-download-dark.png)
-
-**文案提取 · 转文字**
-
-![文案提取 · 转文字](docs/screenshots/03-caption.png)
-
-**视频号下载**
-
-![视频号下载](docs/screenshots/04-channels.png)
-
-**视频翻译**
-
-![视频翻译](docs/screenshots/05-vtranslate.png)
-
-**剪辑工作台**
-
-![剪辑工作台](docs/screenshots/06-workbench.png)
-
-**对标账号订阅**
-
-![对标账号订阅](docs/screenshots/07-monitor.png)
+![拾影 · 集流 v4.0.8 主界面](docs/screenshots/v4.0.8-download.jpg)
 
 ---
 
