@@ -1,0 +1,359 @@
+/* ============================================================
+   拾影 · 集流 —— Liquid Glass 高级化双主题令牌（可直接替换 src/theme.css）
+   版本：2026-12-28 W52 · Phase 3 · 前端工程专家
+   口径：Phase 1 视觉规范 + Phase 2 体验与性能规范 + Phase 1/2 协调最终口径
+
+   来源标注约定：
+     [P1-规范] 拾影集流_LiquidGlass视觉规范_2026-12-28_W52.md
+     [P2-体验] 拾影集流_LiquidGlass体验与性能规范_2026-12-28_W52.md
+     [Derived] 基于上述规范的工程映射 / 兼容别名 / 实现细节
+
+   红线：保留并升级 Liquid Glass——透射、L1–L4 分层 backdrop-filter、
+         135° 1px 镜面 rim、顶 1px specular、底 2px 厚度内影、低饱和冷光池
+         五项齐全；T0/T1/T2 降级只降 blur 半径与 saturate，绝不取消玻璃。
+
+   挂载点：html[data-theme='light'|'dark']（src/App.tsx L229 写入 documentElement）
+           html[data-glass-tier='t0'|'t1'|'t2']（Phase 3 批次 B 写入）
+           html[data-busy='1']（交互/轮询/浮层期暂停光池漂移）
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   浅色主题（默认）
+   ------------------------------------------------------------ */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* ---- L0 基底与低饱和冷光池 ---- */
+  --bg: #eef1f7;                    /* [最终口径] 延续既有浅色血统（原 src/theme.css L12） */
+  --bg-canvas: #e8edf6;             /* [P1-规范 §2.1/§3] 光池画布基准（Phase 2 对比度模型 L0） */
+  --bg-2: #e7ebf3;                  /* [Derived] 旧变量兼容别名 */
+  --pool-1: rgba(88, 134, 222, .20);  /* [P1-规范 §2.3] 钴蓝，左上，单池 ≤20% [P2-体验 §1.7] */
+  --pool-2: rgba(118, 158, 222, .16); /* [P1-规范 §2.3] 长春花，右上 */
+  --pool-3: rgba(96, 178, 202, .14);  /* [P1-规范 §2.3] 冰青，右下 */
+  --pool-4: rgba(142, 154, 214, .12); /* [P1-规范 §2.3] 灰紫，左下 */
+  --ribbon: rgba(255, 255, 255, .24); /* [P1-规范 §2.3] 122° 斜向光带，玻璃折射主体 */
+  --center-wash: rgba(120, 152, 214, .04); /* [P2-体验 P2-1] 大屏中心 4% 冷 wash */
+
+  /* ---- Z 轴分层模糊与饱和度：T0 全量 ---- */
+  /* [P1-规范 §2.1] [P2-体验 §2.4] 浅色 30/16/20/34, 140/125/140/150% */
+  --glass-blur-chrome: 30px;
+  --glass-blur-sheet: 16px;
+  --glass-blur-card: 20px;
+  --glass-blur-pop: 34px;
+  --glass-blur-inset: 10px;         /* [P1-规范 §2.1] 内凹令牌；嵌套于 L3 的控件不另建 backdrop root [Derived] */
+  --glass-blur-dock: 26px;          /* [P2-体验 §3.2] z=40 底部进度 dock */
+  --glass-blur-toast: 24px;         /* [P2-体验 §3.1] z=90 Toast L4-lite */
+
+  --glass-sat-chrome: 140%;
+  --glass-sat-sheet: 125%;
+  --glass-sat-card: 140%;
+  --glass-sat-pop: 150%;
+  --glass-sat-inset: 140%;
+  --glass-sat-dock: 140%;
+  --glass-sat-toast: 145%;
+
+  /* ---- 分层填充配方（光学三层之 ① 折射层） ---- */
+  --g-chrome: linear-gradient(156deg, rgba(255, 255, 255, .74) 0%, rgba(247, 250, 255, .58) 54%, rgba(242, 247, 255, .66) 100%); /* [P1-规范 §2.1] */
+  --g-sheet:  linear-gradient(160deg, rgba(255, 255, 255, .28) 0%, rgba(242, 247, 255, .20) 100%);                                 /* [P1-规范 §2.1] L2 静态背景层 */
+  --g-card:   linear-gradient(156deg, rgba(255, 255, 255, .74) 0%, rgba(248, 251, 255, .56) 58%, rgba(244, 248, 255, .62) 100%); /* [P1-规范 §2.1] */
+  --g-pop:    linear-gradient(rgba(248, 251, 255, .40), rgba(248, 251, 255, .40)),
+              linear-gradient(156deg, rgba(255, 255, 255, .95) 0%, rgba(248, 251, 255, .89) 56%, rgba(244, 249, 255, .92) 100%);  /* [P0-4/P2-体验 §1.6] 单层 40% 衬底，透射 3.0–6.6%，禁止再加 .modal 额外层 */
+  --g-inset:  rgba(226, 234, 247, .50);  /* [P1-规范 §2.1] 输入框 / 搜索条内凹 */
+  --g-row:    rgba(255, 255, 255, .20);  /* [P1-规范 §2.3] 行底，0 backdrop-filter */
+  --g-row-hover: rgba(255, 255, 255, .28); /* [P2-体验 §3.1] 悬停仅改 alpha */
+
+  /* ---- 光学三层之 ② 镜面高光层 ---- */
+  --rim-grad: linear-gradient(135deg,
+    rgba(255, 255, 255, .98) 0%, rgba(255, 255, 255, .42) 30%,
+    rgba(130, 154, 196, .34) 70%, rgba(255, 255, 255, .86) 100%); /* [P1-规范 §2.3] 135° 单向 1px 渐变 rim */
+  --spec-top: rgba(255, 255, 255, .96); /* [P1-规范 §2.3] 顶 1px specular */
+  --spec-bot: rgba(255, 255, 255, .42);
+  --sheen: rgba(255, 255, 255, .13);    /* [最终口径] 斜向柔和反光 ≤13%，位于文字之下 z=0；[P2-体验 U-12] 统一口径 */
+
+  /* ---- 光学三层之 ③ 厚度边缘层 ---- */
+  --edge-depth: rgba(58, 82, 126, .11); /* [P1-规范 §2.3] 底部 2px 厚度内影 */
+  --shadow-chrome: 0 22px 48px -26px rgba(38, 58, 98, .30), 0 2px 6px -2px rgba(38, 58, 98, .12);
+  --shadow-card:   0 16px 36px -22px rgba(38, 58, 98, .26), 0 1px 3px rgba(38, 58, 98, .08);
+  --shadow-pop:    0 38px 84px -30px rgba(30, 48, 86, .38), 0 6px 16px -6px rgba(30, 48, 86, .18);
+  --glass-inner-edge: inset 0 1px 0 var(--spec-top), inset 0 -1px 0 var(--spec-bot), inset 0 -2px 3px -1px var(--edge-depth); /* [Derived] 组合厚度内影 */
+
+  /* ---- 圆角标尺 ---- */
+  --r-shell: 18px;                  /* [P1-规范 §4] 应用容器 / 侧栏 */
+  --r-card: 16px;                   /* [P1-规范 §4] Hero / 卡片 */
+  --r-pop: 20px;                    /* [P1-规范 §4] 弹窗 */
+  --r-ctrl: 10px;                   /* [P1-规范 §4] 控件 / 输入框 */
+  --r-chip: 8px;                    /* [P1-规范 §4] 小按钮 / 徽章 */
+
+  /* ---- 文本与语义色：含 P0 可读性修正 ---- */
+  --ink: #162033;                   /* [P1-规范 §3] 正文 ≥13:1 */
+  --ink-2: #3c4a60;                 /* [P1-规范 §3] 次级正文 */
+  --muted: #4e5c74;                 /* [P0-2/P2-体验 §1.5] 原 #63728a → #4e5c74，L1–L4/内凹 4.75–6.36:1 */
+  --ink-shadow: none;               /* [P1-规范 §3] 深色专用文字阴影，浅色关闭 */
+  --hairline: rgba(38, 56, 92, .11);   /* [P1-规范 §3] 装饰性分隔线 */
+  --hairline-2: rgba(38, 56, 92, .19); /* [P1-规范 §3] 控件边界，需叠加 --accent-line 满足 3:1 */
+
+  --brand-blue: #365cc8;            /* [最终口径/P1-规范 §3] 品牌蓝血统，用于渐变/图标/边框 */
+  --accent: #2b4eb4;                /* [P0-2/P2-体验 §1.5] 浅色交互文字 #365cc8 → #2b4eb4，5.17–6.93:1 */
+  --accent-ink: #2b4eb4;            /* [P2-体验 §3.3] 焦点环与蓝字 */
+  --accent-solid: linear-gradient(180deg, #456ad0 0%, #2e53bf 100%); /* [P0-1] 起端 #4a70d8 → #456ad0，顶端 4.97:1 */
+  --btn-ink: #ffffff;               /* [P0-1] 浅色主按钮保持白字 */
+  --accent-bg: rgba(54, 92, 200, .10);
+  --accent-line: rgba(54, 92, 200, .30);
+  --focus-halo: rgba(255, 255, 255, .85); /* [P2-体验 §3.3] 4px 外圈 halo，保证任意光池 ≥3:1 */
+
+  /* 行内状态文字（非徽章） */
+  --good: #075e46;                  /* [P0-2] L2 5.47:1 */
+  --warn: #6e4d0d;                  /* [P0-2] L2 5.40:1 */
+  --bad: #9e2d2d;                   /* [P0-2] L2 5.14:1 */
+  --neutral: #4e5c74;               /* [P2-体验 §5.1] 已取消中性冷灰，禁用绿/红 */
+  --good-bg: rgba(15, 139, 104, .10);
+  --warn-bg: rgba(154, 111, 24, .10); /* [P2-体验 §5.1] 原缺 warn-bg */
+  --bad-bg: rgba(200, 74, 74, .10);
+
+  /* 徽章文字 + 局部 78% 白衬底（仅覆盖徽章自身 ~20×60px，卡片透射不变） */
+  --badge-good: #0a6e52;            /* [P0-3] 5.13–5.44:1 */
+  --badge-warn: #7c5710;            /* [P0-3] 5.37–5.68:1 */
+  --badge-bad: #a83434;             /* [P0-3] 5.34–5.66:1 */
+  --badge-scrim: linear-gradient(rgba(255, 255, 255, .78), rgba(255, 255, 255, .78)); /* [P0-3/P2-体验 §1.5] */
+
+  --track: rgba(30, 48, 84, .10);   /* [P1-规范 §3] 进度条轨道 */
+
+  /* ---- 旧变量兼容别名（让现有 src/app.css 在仅换令牌文件时即可工作） ---- */
+  --glass-fill: var(--g-card);
+  --glass-fill-soft: var(--g-row);
+  --glass-fill-strong: var(--g-pop);
+  --glass-sheet: var(--g-sheet);
+  --glass-inset: var(--g-inset);
+  --glass-blur: var(--glass-blur-card);
+  --glass-blur-sm: var(--glass-blur-inset);
+  --glass-sat: var(--glass-sat-card);
+  --glass-rim: var(--rim-grad);
+  --glass-rim-soft: var(--rim-grad);
+  --glass-hairline: var(--hairline-2);
+  --glass-shadow: var(--shadow-card);
+  --glass-shadow-sm: var(--shadow-chrome);
+  --glass-inner: var(--glass-inner-edge);
+  --ink-soft: var(--ink-2);
+  --line: var(--hairline);
+  --line-strong: var(--hairline-2);
+  --control-border: var(--hairline-2);
+  --control-bg: rgba(255, 255, 255, .62);
+  --select-ring: var(--accent-line);
+  --accent-hover: #24449e;
+  --accent-soft: var(--accent-bg);
+  --good-soft: var(--good-bg);
+  --warn-soft: var(--warn-bg);
+  --bad-soft: var(--bad-bg);
+  --shadow-sm: var(--shadow-chrome);
+  --shadow-md: var(--shadow-card);
+  --hero: var(--g-card);
+  --focus-ring: 0 0 0 3px rgba(43, 78, 180, .18);
+
+  /* ---- 降级档目标值：只降 blur 与 sat，玻璃五要素全保留 ---- */
+  /* [P2-体验 §2.4] T1 22/12/16/26, 130/120/130/145% */
+  --t1-blur-chrome: 22px; --t1-blur-sheet: 12px; --t1-blur-card: 16px; --t1-blur-pop: 26px;
+  --t1-sat-chrome: 130%;  --t1-sat-sheet: 120%;   --t1-sat-card: 130%;  --t1-sat-pop: 145%;
+  /* [P2-体验 §2.4] T2 16/8/12/18, 120/115/120/130% */
+  --t2-blur-chrome: 16px; --t2-blur-sheet: 8px;  --t2-blur-card: 12px; --t2-blur-pop: 18px;
+  --t2-sat-chrome: 120%;  --t2-sat-sheet: 115%;  --t2-sat-card: 120%;  --t2-sat-pop: 130%;
+}
+
+/* ------------------------------------------------------------
+   深色主题
+   ------------------------------------------------------------ */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* ---- L0 基底与低饱和冷光池 ---- */
+  --bg: #0d1017;                    /* [最终口径] 延续既有深色血统（原 src/theme.css L64） */
+  --bg-canvas: #0b0f18;             /* [P1-规范 §2.1/§3] 光池画布基准（Phase 2 对比度模型 D2） */
+  --bg-2: #090b10;                  /* [Derived] 旧变量兼容别名 */
+  --pool-1: rgba(58, 106, 214, .34);  /* [P1-规范 §2.3] 钴蓝，左上，单池 ≤34% [P2-体验 §1.7] */
+  --pool-2: rgba(108, 120, 206, .24); /* [P1-规范 §2.3] 长春花，右上 */
+  --pool-3: rgba(40, 138, 166, .21);  /* [P1-规范 §2.3] 冰青，右下 */
+  --pool-4: rgba(98, 90, 172, .18);   /* [P1-规范 §2.3] 灰紫，左下 */
+  --ribbon: rgba(122, 160, 242, .13); /* [P1-规范 §2.3] 122° 斜向光带 */
+  --center-wash: rgba(122, 160, 242, .04);
+
+  /* ---- Z 轴分层模糊与饱和度：T0 全量 ---- */
+  /* [P1-规范 §2.1] [P2-体验 §2.4] 深色 32/16/22/36, 145/130/145/160% */
+  --glass-blur-chrome: 32px;
+  --glass-blur-sheet: 16px;
+  --glass-blur-card: 22px;
+  --glass-blur-pop: 36px;
+  --glass-blur-inset: 10px;
+  --glass-blur-dock: 26px;
+  --glass-blur-toast: 24px;
+
+  --glass-sat-chrome: 145%;
+  --glass-sat-sheet: 130%;
+  --glass-sat-card: 145%;
+  --glass-sat-pop: 160%;
+  --glass-sat-inset: 140%;
+  --glass-sat-dock: 150%;
+  --glass-sat-toast: 150%;
+
+  /* ---- 分层填充配方 ---- */
+  --g-chrome: linear-gradient(156deg, rgba(32, 41, 59, .72) 0%, rgba(24, 32, 47, .62) 54%, rgba(19, 26, 39, .68) 100%);
+  --g-sheet:  linear-gradient(160deg, rgba(21, 28, 42, .26) 0%, rgba(15, 21, 33, .18) 100%);
+  --g-card:   linear-gradient(156deg, rgba(37, 47, 68, .54) 0%, rgba(25, 33, 49, .42) 58%, rgba(21, 28, 42, .48) 100%);
+  --g-pop:    linear-gradient(rgba(10, 15, 26, .40), rgba(10, 15, 26, .40)),
+              linear-gradient(156deg, rgba(60, 74, 102, .94) 0%, rgba(36, 47, 69, .88) 56%, rgba(30, 40, 60, .90) 100%); /* [P0-4] 单层 40% 衬底，透射 3.6–7.2% */
+  --g-inset:  rgba(8, 13, 22, .44);
+  --g-row:    rgba(255, 255, 255, .028);
+  --g-row-hover: rgba(255, 255, 255, .060);
+
+  /* ---- 镜面高光层 ---- */
+  --rim-grad: linear-gradient(135deg,
+    rgba(230, 240, 255, .68) 0%, rgba(230, 240, 255, .14) 28%,
+    rgba(230, 240, 255, .05) 62%, rgba(230, 240, 255, .30) 100%);
+  --spec-top: rgba(232, 242, 255, .36);
+  --spec-bot: rgba(232, 242, 255, .06);
+  --sheen: rgba(255, 255, 255, .13);
+
+  /* ---- 厚度边缘层 ---- */
+  --edge-depth: rgba(0, 0, 0, .28);
+  --shadow-chrome: 0 22px 52px -24px rgba(0, 0, 0, .68), 0 2px 6px -2px rgba(0, 0, 0, .34);
+  --shadow-card:   0 16px 38px -20px rgba(0, 0, 0, .56), 0 1px 3px rgba(0, 0, 0, .22);
+  --shadow-pop:    0 40px 90px -28px rgba(0, 0, 0, .82), 0 6px 18px -6px rgba(0, 0, 0, .50);
+
+  /* ---- 圆角标尺（与浅色一致） ---- */
+  --r-shell: 18px; --r-card: 16px; --r-pop: 20px; --r-ctrl: 10px; --r-chip: 8px;
+
+  /* ---- 文本与语义色：含 P0 可读性修正 ---- */
+  --ink: #eef2fa;                   /* [P1-规范 §3] 深色正文 D2 最坏 8.65–11.20:1 */
+  --ink-2: #bcc7da;                 /* [P1-规范 §3] 5.69–7.37:1 */
+  --muted: #a8b6cd;                 /* [P0-2] 原 #8a98b0 → #a8b6cd，L1–L4/内凹 4.73–6.28:1 */
+  --ink-shadow: 0 1px 2px rgba(0, 0, 0, .34); /* [P1-规范 §3/P2-体验 §1.7] 仅额外保险，不计入 WCAG */
+  --hairline: rgba(192, 210, 240, .12);
+  --hairline-2: rgba(192, 210, 240, .20);
+
+  --brand-blue: #86a7f2;            /* [最终口径/P1-规范 §3] 降饱和品牌蓝，选中/图标/边 */
+  --accent: #86a7f2;                /* [P2-体验 §1.5] 选中/图标/边不变 */
+  --accent-ink: #9ab8f5;            /* [P0-2] 深蓝文字与焦点环，L1–L4 4.88–6.47:1 */
+  --accent-solid: linear-gradient(180deg, #7c9df0 0%, #5f82df 100%); /* [P1/P2] 保留浅蓝渐变 */
+  --btn-ink: #0d1017;               /* [P0-1] 深色主按钮文字 #fff → #0d1017，7.19 / 5.21:1 */
+  --accent-bg: rgba(134, 167, 242, .14);
+  --accent-line: rgba(134, 167, 242, .34);
+  --focus-halo: rgba(8, 12, 22, .72);
+
+  --good: #72d7b3;
+  --warn: #e7c484;
+  --bad: #f09690;                   /* 徽章色 */
+  --bad-ink: #f5a49e;               /* [P0-2] 行内错误文字，L2 4.94 / L3 5.67:1 */
+  --neutral: #a8b6cd;               /* [P2-体验 §5.1] 已取消中性冷灰 */
+  --good-bg: rgba(114, 215, 179, .13);
+  --warn-bg: rgba(231, 196, 132, .13);
+  --bad-bg: rgba(240, 150, 144, .13);
+
+  --badge-good: #72d7b3;            /* [P0-3] 42% 暗衬底后 5.89–6.79:1 */
+  --badge-warn: #e7c484;
+  --badge-bad: #f09690;             /* [P0-3] 衬底后 4.89–5.62:1 */
+  --badge-scrim: linear-gradient(rgba(10, 15, 26, .42), rgba(10, 15, 26, .42)); /* [P0-3] */
+
+  --track: rgba(255, 255, 255, .10);
+
+  /* ---- 旧变量兼容别名 ---- */
+  --glass-fill: var(--g-card);
+  --glass-fill-soft: var(--g-row);
+  --glass-fill-strong: var(--g-chrome);
+  --glass-sheet: var(--g-sheet);
+  --glass-inset: var(--g-inset);
+  --glass-blur: var(--glass-blur-card);
+  --glass-blur-sm: var(--glass-blur-inset);
+  --glass-sat: var(--glass-sat-card);
+  --glass-rim: var(--rim-grad);
+  --glass-rim-soft: var(--rim-grad);
+  --glass-hairline: var(--hairline-2);
+  --glass-shadow: var(--shadow-card);
+  --glass-shadow-sm: var(--shadow-chrome);
+  --glass-inner: var(--glass-inner-edge);
+  --ink-soft: var(--ink-2);
+  --line: var(--hairline);
+  --line-strong: var(--hairline-2);
+  --control-border: var(--hairline-2);
+  --control-bg: rgba(16, 22, 34, .78);
+  --select-ring: var(--accent-line);
+  --accent-hover: #a4bff8;
+  --accent-soft: var(--accent-bg);
+  --good-soft: var(--good-bg);
+  --warn-soft: var(--warn-bg);
+  --bad-soft: var(--bad-bg);
+  --shadow-sm: var(--shadow-chrome);
+  --shadow-md: var(--shadow-card);
+  --hero: var(--g-card);
+  --focus-ring: 0 0 0 3px rgba(154, 184, 245, .24);
+
+  /* ---- 降级档目标值 ---- */
+  --t1-blur-chrome: 22px; --t1-blur-sheet: 12px; --t1-blur-card: 16px; --t1-blur-pop: 26px;
+  --t1-sat-chrome: 130%;  --t1-sat-sheet: 120%;   --t1-sat-card: 130%;  --t1-sat-pop: 145%;
+  --t2-blur-chrome: 16px; --t2-blur-sheet: 8px;   --t2-blur-card: 12px; --t2-blur-pop: 18px;
+  --t2-sat-chrome: 120%;  --t2-sat-sheet: 115%;   --t2-sat-card: 120%;  --t2-sat-pop: 130%;
+}
+
+/* ------------------------------------------------------------
+   分层降级覆盖：仅重写模糊半径与饱和度，fill / rim / specular /
+   厚度内影 / 光池 / 透射一律保留 —— 绝不取消玻璃 [P2-体验 §2.4]
+   挂载：document.documentElement.dataset.glassTier
+   ------------------------------------------------------------ */
+[data-glass-tier='t1'] {
+  --glass-blur-chrome: var(--t1-blur-chrome);
+  --glass-blur-sheet: var(--t1-blur-sheet);
+  --glass-blur-card: var(--t1-blur-card);
+  --glass-blur-pop: var(--t1-blur-pop);
+  --glass-blur-dock: 18px;
+  --glass-blur-toast: 18px;
+  --glass-sat-chrome: var(--t1-sat-chrome);
+  --glass-sat-sheet: var(--t1-sat-sheet);
+  --glass-sat-card: var(--t1-sat-card);
+  --glass-sat-pop: var(--t1-sat-pop);
+}
+
+[data-glass-tier='t2'] {
+  --glass-blur-chrome: var(--t2-blur-chrome);
+  --glass-blur-sheet: var(--t2-blur-sheet);
+  --glass-blur-card: var(--t2-blur-card);
+  --glass-blur-pop: var(--t2-blur-pop);
+  --glass-blur-dock: 12px;
+  --glass-blur-toast: 14px;
+  --glass-sat-chrome: var(--t2-sat-chrome);
+  --glass-sat-sheet: var(--t2-sat-sheet);
+  --glass-sat-card: var(--t2-sat-card);
+  --glass-sat-pop: var(--t2-sat-pop);
+  /* T2 允许的 L2 fill +4% 由 app.css 的 .content-backdrop 局部覆盖；
+     按 [P2-体验 §1.5] 复核对比度后方可启用，不得直接改本文件全局值。 */
+}
+
+/* ------------------------------------------------------------
+   光池漂移静态化规则 [P2-体验 §2.3 / §3.2 / §3.5]
+   html[data-busy='1'] 由 React 在滚动 / 1.2s 任务轮询 / 浮层打开期间置位
+   ------------------------------------------------------------ */
+html[data-busy='1'] body::before,
+[data-glass-tier='t1'] body::before,
+[data-glass-tier='t2'] body::before {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body::before { animation: none !important; }
+}
+
+/* ------------------------------------------------------------
+   能力回退：老 WebView 无 backdrop-filter 时的优雅降级
+   保留 135° rim / 顶 specular / 底厚度内影 / 低饱和光池 [P2-体验 §2.4]
+   ------------------------------------------------------------ */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root, [data-theme='light'] {
+    --g-chrome: linear-gradient(156deg, rgba(255, 255, 255, .94), rgba(242, 247, 255, .88));
+    --g-sheet:  rgba(255, 255, 255, .88);
+    --g-card:   linear-gradient(156deg, rgba(255, 255, 255, .92), rgba(244, 248, 255, .88));
+    --g-pop:    linear-gradient(rgba(255, 255, 255, .94), rgba(255, 255, 255, .94));
+  }
+  [data-theme='dark'] {
+    --g-chrome: linear-gradient(156deg, rgba(32, 41, 59, .94), rgba(19, 26, 39, .90));
+    --g-sheet:  rgba(21, 28, 42, .88);
+    --g-card:   linear-gradient(156deg, rgba(37, 47, 68, .92), rgba(21, 28, 42, .88));
+    --g-pop:    linear-gradient(rgba(30, 40, 60, .94), rgba(30, 40, 60, .94));
+  }
+}

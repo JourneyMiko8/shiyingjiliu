@@ -1,0 +1,107 @@
+/* ============================================================
+   拾影 · 集流 —— 主题令牌
+   视觉语言：macOS 液态玻璃（Liquid Glass）
+   半透明材质 + 镜面高光描边 + 折射底色 + 内凹/外凸高光
+   ============================================================ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* 底层：极浅冷灰玻璃基底 */
+  --bg: #eef1f7;
+  --bg-2: #e7ebf3;
+
+  /* 玻璃材质 */
+  --glass-fill: rgba(255, 255, 255, 0.36);
+  --glass-fill-soft: rgba(255, 255, 255, 0.24);
+  --glass-fill-strong: rgba(255, 255, 255, 0.56);
+  --glass-sheet: rgba(255, 255, 255, 0.13);
+  --glass-inset: rgba(255, 255, 255, 0.34);
+  --glass-blur: 26px;
+  --glass-blur-sm: 12px;
+  --glass-sat: 180%;
+  /* 镜面高光描边：左上亮 → 中部透 → 右下亮，模拟折射边 */
+  --glass-rim: linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.20) 24%, rgba(255, 255, 255, 0.72) 50%, rgba(255, 255, 255, 0.14) 74%, rgba(255, 255, 255, 0.60) 100%);
+  --glass-rim-soft: linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.16) 30%, rgba(255, 255, 255, 0.52) 64%, rgba(255, 255, 255, 0.12) 100%);
+  --glass-hairline: rgba(28, 40, 68, 0.17);
+  --glass-shadow: 0 26px 54px -26px rgba(20, 30, 58, 0.46), 0 10px 24px -14px rgba(20, 30, 58, 0.22);
+  --glass-shadow-sm: 0 12px 28px -18px rgba(20, 30, 58, 0.38), 0 4px 12px -8px rgba(20, 30, 58, 0.16);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.42);
+
+  /* 文本 */
+  --ink: #131922;
+  --ink-soft: #3b4351;
+  --muted: #7f8899;
+  --line: rgba(28, 40, 68, 0.16);
+  --line-strong: rgba(28, 40, 68, 0.34);
+  --control-border: rgba(28, 40, 68, 0.28);
+  --control-bg: rgba(255, 255, 255, 0.76);
+  --select-ring: rgba(42, 83, 214, 0.85);
+
+  /* 品牌色：单一蓝色，强调色同样带玻璃质感 */
+  --accent: #2a53d6;
+  --accent-hover: #1f43b6;
+  --accent-soft: rgba(42, 83, 214, 0.12);
+  --accent-ink: #ffffff;
+  --good: #0d8a5f;
+  --good-soft: rgba(13, 138, 95, 0.12);
+  --bad: #cf3f45;
+  --bad-soft: rgba(207, 63, 69, 0.12);
+  --warn: #a5740f;
+  --warn-soft: rgba(165, 116, 15, 0.14);
+
+  --shadow-sm: var(--glass-shadow-sm);
+  --shadow-md: var(--glass-shadow);
+  --hero: linear-gradient(160deg, rgba(255, 255, 255, 0.70) 0%, rgba(255, 255, 255, 0.42) 48%, rgba(214, 228, 255, 0.38) 100%);
+  --track: rgba(19, 25, 34, 0.10);
+  --focus-ring: 0 0 0 3px rgba(42, 83, 214, 0.18);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0d1017;
+  --bg-2: #090b10;
+
+  --glass-fill: rgba(30, 37, 51, 0.58);
+  --glass-fill-soft: rgba(30, 37, 51, 0.40);
+  --glass-fill-strong: rgba(38, 46, 62, 0.76);
+  --glass-sheet: rgba(20, 25, 35, 0.44);
+  --glass-inset: rgba(255, 255, 255, 0.06);
+  --glass-blur: 28px;
+  --glass-blur-sm: 12px;
+  --glass-sat: 170%;
+  --glass-rim: linear-gradient(145deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.05) 26%, rgba(255, 255, 255, 0.18) 52%, rgba(255, 255, 255, 0.04) 76%, rgba(255, 255, 255, 0.16) 100%);
+  --glass-rim-soft: linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 34%, rgba(255, 255, 255, 0.12) 68%, rgba(255, 255, 255, 0.03) 100%);
+  --glass-hairline: rgba(190, 208, 240, 0.24);
+  --glass-shadow: 0 24px 54px -26px rgba(0, 0, 0, 0.72), 0 10px 26px -14px rgba(0, 0, 0, 0.48);
+  --glass-shadow-sm: 0 12px 28px -18px rgba(0, 0, 0, 0.66), 0 4px 12px -8px rgba(0, 0, 0, 0.40);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+
+  --ink: #e9eef8;
+  --ink-soft: #c2cbdb;
+  --muted: #8a95a8;
+  --line: rgba(190, 208, 240, 0.20);
+  --line-strong: rgba(190, 208, 240, 0.38);
+  --control-border: rgba(190, 208, 240, 0.32);
+  --control-bg: rgba(16, 22, 34, 0.78);
+  --select-ring: rgba(127, 160, 255, 0.90);
+
+  --accent: #7fa0ff;
+  --accent-hover: #9ab2ff;
+  --accent-soft: rgba(127, 160, 255, 0.16);
+  --accent-ink: #0b1226;
+  --good: #5dd7ae;
+  --good-soft: rgba(93, 215, 174, 0.14);
+  --bad: #f28f89;
+  --bad-soft: rgba(242, 143, 137, 0.14);
+  --warn: #ecc47c;
+  --warn-soft: rgba(236, 196, 124, 0.14);
+
+  --shadow-sm: var(--glass-shadow-sm);
+  --shadow-md: var(--glass-shadow);
+  --hero: linear-gradient(160deg, rgba(44, 54, 74, 0.62) 0%, rgba(24, 30, 42, 0.46) 52%, rgba(26, 36, 60, 0.44) 100%);
+  --track: rgba(255, 255, 255, 0.10);
+  --focus-ring: 0 0 0 3px rgba(127, 160, 255, 0.24);
+}
