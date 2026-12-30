@@ -4,9 +4,9 @@
 
 ## 最新版本下载
 
-- **v4.0.8 安装版（推荐新电脑，开箱即用）**：[ShiyingJiliu_v4.0.8_Setup_2026-12-30_W53.exe](https://github.com/Journey805DD/-/releases/download/v4.0.8/ShiyingJiliu_v4.0.8_Setup_2026-12-30_W53.exe)
-- **v4.0.8 绿色版（解压即用）**：[ShiyingJiliu_v4.0.8_Portable_2026-12-30_W53.zip](https://github.com/Journey805DD/-/releases/download/v4.0.8/ShiyingJiliu_v4.0.8_Portable_2026-12-30_W53.zip)
-- 全部版本与校验值见 [v4.0.8 Release 说明](https://github.com/Journey805DD/-/releases/tag/v4.0.8) / [RELEASE_v4.0.8.md](RELEASE_v4.0.8.md)
+- **v4.0.8 安装版（推荐新电脑，开箱即用）**：[ShiyingJiliu_v4.0.8_Setup_2026-12-30_W53.exe](https://github.com/JourneyMiko8/shiyingjiliu/releases/download/v4.0.8/ShiyingJiliu_v4.0.8_Setup_2026-12-30_W53.exe)
+- **v4.0.8 绿色版（解压即用）**：[ShiyingJiliu_v4.0.8_Portable_2026-12-30_W53.zip](https://github.com/JourneyMiko8/shiyingjiliu/releases/download/v4.0.8/ShiyingJiliu_v4.0.8_Portable_2026-12-30_W53.zip)
+- 全部版本与校验值见 [v4.0.8 Release 说明](https://github.com/JourneyMiko8/shiyingjiliu/releases/tag/v4.0.8) / [RELEASE_v4.0.8.md](RELEASE_v4.0.8.md)
 
 ---
 
