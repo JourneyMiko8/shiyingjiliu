@@ -388,15 +388,20 @@ def _run_wx_caption(job: dict, target: str, model: str, share: bool = False) -> 
             raise RuntimeError("浏览记录中未找到该视频，请重新播放后重试")
 
     _set(job, title=title[:160], author=author, platform="weixin", kind="视频", step="校验链接与密钥…", progress=12)
-    wx_dl.sync_pairs()
-    cands = []
-    if video_url and key:
-        cands.append({"id": vid, "title": title, "url": video_url, "key": str(key)})
-    all_cands = wx_dl.candidates(vid)
-    strict = [c for c in all_cands if c.get("id") == vid or (title and c.get("title") == title)]
-    loose = [c for c in all_cands if c not in strict and not c.get("id")]
-    cands.extend(strict[:12])
-    cands.extend(loose[:6])
+
+    def build_cands() -> list[dict]:
+        wx_dl.sync_pairs()
+        out = []
+        if video_url and key and not wx_dl._bad_since(video_url, key):
+            out.append({"id": vid, "title": title, "url": video_url, "key": str(key)})
+        all_cands = wx_dl.candidates(vid)
+        strict = [c for c in all_cands if c.get("id") == vid or (title and c.get("title") == title)]
+        loose = [c for c in all_cands if c not in strict and not c.get("id")]
+        out.extend(strict[:12])
+        out.extend(loose[:6])
+        return out
+
+    cands = build_cands()
 
     out_dir = CAPTION_DIR / job["id"]
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -406,25 +411,45 @@ def _run_wx_caption(job: dict, target: str, model: str, share: bool = False) -> 
     chosen = None
     last_reason = ""
     if model and model != "off":
-        for idx, c in enumerate(cands[:18]):
-            u, k = c.get("url", ""), str(c.get("key", ""))
-            if not u or not k:
-                continue
-            try:
-                _set(job, step=f"下载并核对原片（{idx + 1}/{min(18, len(cands))}）…", progress=16)
-                wx_dl.download_to_file(u, k, mp4)
-                ok, reason = _verify_video_identity(mp4, expect)
-                if ok:
-                    chosen = c
-                    break
-                last_reason = reason
-                mp4.unlink(missing_ok=True)
-            except Exception as e:
-                last_reason = str(e)[-120:]
-                mp4.unlink(missing_ok=True)
+        tried = set()
+        checked = 0
+        probe_ok = False
+        # 先用 32 字节 Range 探测筛掉失效配对，避免对每组过期密钥都整包下载几十 MB
+        # 若第一轮全部探测失败，再重扫一次快照/浏览记录，应对微信 60 秒刷新窗口
+        for round_idx in range(2):
+            if round_idx:
+                cands = build_cands()
+            for c in cands[:18]:
+                u, k = c.get("url", ""), str(c.get("key", ""))
+                if not u or not k or (u, k) in tried:
+                    continue
+                tried.add((u, k))
+                checked += 1
+                try:
+                    _set(job, step=f"校验链接与密钥（{checked}）…", progress=14)
+                    if not wx_dl.probe_pair(u, k):
+                        last_reason = "链接与一次性密钥已过期"
+                        continue
+                    probe_ok = True
+                    _set(job, step=f"下载并核对原片（{checked}）…", progress=16)
+                    wx_dl.download_to_file(u, k, mp4)
+                    ok, reason = _verify_video_identity(mp4, expect)
+                    if ok:
+                        chosen = c
+                        break
+                    last_reason = reason
+                    mp4.unlink(missing_ok=True)
+                except Exception as e:
+                    last_reason = str(e)[-120:]
+                    mp4.unlink(missing_ok=True)
+            if chosen is not None or probe_ok or not cands:
+                break
         if chosen is None:
-            _set(job, step="转写受限，返回配文",
-                 note=f"视频与文案核对失败（{last_reason or '一次性密钥已过期'}），请在微信重新播放该条后再提取")
+            if probe_ok and last_reason and "文件头" not in last_reason:
+                note = f"视频与文案核对失败（{last_reason}），请在微信重新播放该条后再提取"
+            else:
+                note = "链接与一次性密钥已过期，请在微信重新播放该视频后立即提取（微信约 60 秒刷新一次密钥）"
+            _set(job, step="转写受限，返回配文", note=note)
         else:
             try:
                 def on_tp(step_text: str, pct: int):

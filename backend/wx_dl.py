@@ -38,6 +38,22 @@ ENC_LEN = 131072
 _LOCK = threading.Lock()
 _KS_CACHE: dict[str, bytes] = {}
 _TASKS: dict[str, dict] = {}
+# 探测失败的 (url, key) 配对缓存：微信约 60 秒刷新一次配对，TTL 内不再重复请求失效组合
+_BAD_PAIRS: dict[tuple[str, str], float] = {}
+_BAD_TTL = 120
+
+
+def _bad_since(url: str, key: str) -> bool:
+    """该 (url, key) 是否在近期探测中判定失效。"""
+    ck = (str(url or ""), str(key or ""))
+    with _LOCK:
+        t = _BAD_PAIRS.get(ck)
+        if t is None:
+            return False
+        if time.time() - t > _BAD_TTL:
+            _BAD_PAIRS.pop(ck, None)
+            return False
+        return True
 
 
 def _log(line: str) -> None:
@@ -84,16 +100,28 @@ def _valid_head(dec: bytes) -> bool:
 
 
 def probe_pair(url: str, key: str) -> bool:
-    """Range 探测首 32 字节，通过 WASM 密钥流解密验证 MP4 ftyp 头。"""
+    """Range 探测首 32 字节，通过 WASM 密钥流解密验证 MP4 ftyp 头。
+
+    探测结果写入 _BAD_PAIRS，避免文案/下载管道对同一组失效配对反复整包下载。
+    """
     if not url or not key:
         return False
+    ck = (str(url), str(key))
     try:
         ks = keystream(key)
         req = urllib.request.Request(url, headers={"Range": "bytes=0-31", "User-Agent": UA})
         with urllib.request.urlopen(req, timeout=18) as r:
             head = r.read(32)
-        return _valid_head(_xor_head(head, ks))
+        ok = _valid_head(_xor_head(head, ks))
+        with _LOCK:
+            if ok:
+                _BAD_PAIRS.pop(ck, None)
+            else:
+                _BAD_PAIRS[ck] = time.time()
+        return ok
     except Exception as e:
+        with _LOCK:
+            _BAD_PAIRS[ck] = time.time()
         _log(f"probe failed key={key}: {e}")
         return False
 
@@ -141,31 +169,57 @@ def _extract_pairs_from_text(text: str, vid: str = "", title: str = "", cover: s
     for m in _URL_RE.finditer(text):
         url = m.group(0).rstrip(",\"'}];")
         url = url.replace("\\u0026", "&").replace("\\/", "/")
-        seg = text[max(0, m.start() - 1200): min(len(text), m.end() + 1200)]
-        keys = _KEY_RE.findall(seg)
-        if not keys:
+        seg_start = max(0, m.start() - 1200)
+        seg = text[seg_start: min(len(text), m.end() + 1200)]
+        # 优先限定在 url 所在的同一个 JSON 对象内取 key，避免跨对象「就近错配」
+        lo = text.rfind("{", seg_start, m.start())
+        hi = text.find("}", m.end(), min(len(text), m.end() + 1200))
+        obj = text[lo + 1: hi] if (lo >= 0 and hi > lo) else ""
+        km_list = list(_KEY_RE.finditer(obj)) if obj else []
+        base = lo + 1 if km_list else seg_start
+        if not km_list:
+            km_list = list(_KEY_RE.finditer(seg))
+        if not km_list:
             continue
-        # 就近取最近的一个 key（通常在 url 前后数百字符内）
-        best = min(keys, key=lambda k: min(abs(m.start() - seg.find(k)), abs(m.end() - seg.find(k))))
+        best = min(
+            km_list,
+            key=lambda km: min(abs((base + km.start(1)) - m.start()), abs((base + km.start(1)) - m.end())),
+        ).group(1)
         out.append({"id": vid, "title": title, "cover": cover, "url": url, "key": str(best), "at": int(time.time() * 1000)})
     return out
 
 
 def sync_pairs() -> dict:
-    """扫描引擎接口快照与浏览记录，汇总所有候选 (url, key) 配对。"""
+    """扫描引擎接口快照与浏览记录，汇总所有候选 (url, key) 配对并标记失效组合。
+
+    wx_channel 每约 60 秒刷新 video_url 但不同步 decrypt_key；
+    一旦检测到「URL 已换、key 仍是旧值」，立即把旧 (url, key) 标记为 stale，
+    避免文案/下载管道反复重试已过期的一次性密钥。
+    """
     pairs = _load_pairs()
-    seen = {(p.get("url"), p.get("key")) for p in pairs}
+    # 历史配对去重（保留最新时间戳），避免同一 (url, key) 在候选循环中反复重试
+    dedup: dict[tuple[str, str], dict] = {}
+    for p in pairs:
+        k = (str(p.get("url") or ""), str(p.get("key") or ""))
+        if not k[0] or not k[1]:
+            continue
+        prev = dedup.get(k)
+        if prev is None or (p.get("at") or 0) >= (prev.get("at") or 0):
+            dedup[k] = p
+    pairs = list(dedup.values())
+    seen = set(dedup)
     added = 0
 
     def push(p: dict) -> None:
         nonlocal added
-        k = (p.get("url"), p.get("key"))
-        if p.get("url") and p.get("key") and k not in seen:
+        k = (str(p.get("url") or ""), str(p.get("key") or ""))
+        if k[0] and k[1] and k not in seen:
             seen.add(k)
             pairs.append(p)
             added += 1
 
-    for r in _browse_rows():
+    rows = _browse_rows()
+    for r in rows:
         push({
             "id": r.get("id") or "", "title": r.get("title") or "",
             "cover": r.get("cover_url") or "", "url": r.get("video_url") or "",
@@ -183,24 +237,51 @@ def sync_pairs() -> dict:
             for p in _extract_pairs_from_text(txt):
                 push(p)
 
+    # 标记失效配对：URL 刷新而 key 未同步，或近期 ftyp 探测已判失败
+    cur_by_id = {
+        str(r.get("id") or ""): (str(r.get("video_url") or ""), str(r.get("decrypt_key") or ""))
+        for r in rows
+    }
+    for p in pairs:
+        p_url, p_key = str(p.get("url") or ""), str(p.get("key") or "")
+        cur = cur_by_id.get(str(p.get("id") or ""))
+        reason = ""
+        if cur and cur[0] and cur[1] and p_url != cur[0] and p_key == cur[1]:
+            reason = "url_refreshed_key_stale"
+        elif _bad_since(p_url, p_key):
+            reason = "probe_failed"
+        if reason:
+            p["stale"] = reason
+        else:
+            p.pop("stale", None)
+
     # 保留最近 500 组，避免长期运行无限膨胀
     pairs = pairs[-500:]
     _save_pairs(pairs)
-    return {"ok": True, "total": len(pairs), "added": added, "snapDir": str(SNAP_DIR), "snapExists": SNAP_DIR.is_dir()}
+    return {"ok": True, "total": len(pairs), "added": added,
+            "stale": sum(1 for p in pairs if p.get("stale")),
+            "snapDir": str(SNAP_DIR), "snapExists": SNAP_DIR.is_dir()}
 
 
-def candidates(video_id: str = "") -> list[dict]:
+def candidates(video_id: str = "", include_stale: bool = False) -> list[dict]:
     pairs = _load_pairs()
-    rows = {r.get("id"): r for r in _browse_rows()}
-    # 当前浏览记录优先，其次同 video_id 的历史配对，再按时间倒序
+    rows = {str(r.get("id")): r for r in _browse_rows()}
+    # 当前浏览记录优先，其次同 video_id 的历史配对，再按时间倒序；去重并剔除失效配对
     scored = []
+    seen = set()
     for p in pairs:
+        u, k = str(p.get("url") or ""), str(p.get("key") or "")
+        if not u or not k or (u, k) in seen:
+            continue
+        if not include_stale and (p.get("stale") or _bad_since(u, k)):
+            continue
+        seen.add((u, k))
         s = 0
-        vid = p.get("id") or ""
+        vid = str(p.get("id") or "")
         if video_id and vid == video_id:
             s += 100
         r = rows.get(vid)
-        if r and p.get("url") == r.get("video_url") and str(p.get("key")) == str(r.get("decrypt_key")):
+        if r and u == str(r.get("video_url") or "") and k == str(r.get("decrypt_key") or ""):
             s += 50
         if p.get("title") and video_id and r and r.get("title") == p.get("title"):
             s += 20
@@ -208,11 +289,13 @@ def candidates(video_id: str = "") -> list[dict]:
         scored.append((s, p))
     scored.sort(key=lambda x: x[0], reverse=True)
     res = [p for _, p in scored]
-    if video_id and video_id in rows:
+    if video_id and video_id in rows and not include_stale:
         r = rows[video_id]
         cur = {"id": video_id, "title": r.get("title") or "", "cover": r.get("cover_url") or "",
-               "url": r.get("video_url") or "", "key": str(r.get("decrypt_key") or ""), "at": int(time.time() * 1000)}
-        if cur not in res:
+               "url": str(r.get("video_url") or ""), "key": str(r.get("decrypt_key") or ""),
+               "at": int(time.time() * 1000)}
+        ck = (cur["url"], cur["key"])
+        if cur["url"] and cur["key"] and ck not in seen and not _bad_since(*ck):
             res.insert(0, cur)
     return res
 
