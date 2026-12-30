@@ -19,18 +19,16 @@
 4. **抖音登录态与全量采集**：`bench_node.cjs` 检测到 `sessionid` 即自动保存并同步订阅 Cookie，采集改为接口捕获为主 + DOM 兜底，点赞/评论/收藏/转发四项统计齐全，旧条目自动回填；备注为空时自动填作者昵称。
 5. **打包卫生**：运行时数据（`records.db*`、`cookies`、浏览器 profile、下载记录、日志、模型缓存）不进安装包；安装版与绿色版均内置完整 `bench_node.cjs` 与证书。
 
-## 三、把安装包挂到 GitHub Release
+## 三、GitHub Release 下载地址（已上传）
 
-GitHub 普通 Git 仓库单文件上限 100 MB，1.04 GB 安装包**不能作为仓库文件提交**，正确做法是作为 **Release 附件**上传（单附件上限 2 GB）：
+发布页：https://github.com/Journey805DD/-/releases/tag/v4.0.8
 
-1. 打开本仓库页面 → 右侧 **Releases** → **Draft a new release**；
-2. Tag 填 `v4.0.8`，标题填 `拾影 · 集流 v4.0.8`，正文可粘贴本文件第一、二节；
-3. 在 **Attach binaries by dropping them here** 区域拖入：
-   - `D:\WorkBuddy\视频下载\拾影集流_v4.0.8_安装版_2026-12-30_W53.exe`
-   - （可选）`D:\WorkBuddy\视频下载\拾影集流_v4.0.8_绿色版_2026-12-30_W53.zip`
-4. 点 **Publish release**，即可获得免登录的直链供他人下载。
+| 附件 | 大小（字节） | MD5 | 直链 |
+| --- | --- | --- | --- |
+| `ShiyingJiliu_v4.0.8_Setup_2026-12-30_W53.exe`（安装版） | 1,091,467,510 | `45aab5e2390d968d304e254ecdd8a02b` | [下载安装版](https://github.com/Journey805DD/-/releases/download/v4.0.8/ShiyingJiliu_v4.0.8_Setup_2026-12-30_W53.exe) |
+| `ShiyingJiliu_v4.0.8_Portable_2026-12-30_W53.zip`（绿色版） | 1,242,301,237 | `4f24d54e73fcbe816b500d15b64c81bf` | [下载绿色版](https://github.com/Journey805DD/-/releases/download/v4.0.8/ShiyingJiliu_v4.0.8_Portable_2026-12-30_W53.zip) |
 
-> 若网络上传中断，改用分卷上传：`D:\WorkBuddy\视频下载\分卷_v4.0.8\` 中 95 MiB 分卷（安装版 11 个 `.bin`、绿色版 13 个 `.zip`），配合 `v4.0.8分卷合并说明.txt` 中的 `copy /b` 命令与 MD5 校验。
+> 普通 Git 仓库单文件上限 100 MB，因此大成品作为 Release 附件提供（单附件上限 2 GB）。若下载中断，仍可使用本地 95 MiB 分卷目录 `D:\WorkBuddy\视频下载\分卷_v4.0.8\` 与 `v4.0.8分卷合并说明.txt` 中的 `copy /b` 命令合并。
 
 ## 四、源码仓库结构（纯源码，不含运行数据）
 
