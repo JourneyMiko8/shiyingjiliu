@@ -21,12 +21,12 @@
 
 ## 三、GitHub Release 下载地址（已上传）
 
-发布页：https://github.com/Journey805DD/-/releases/tag/v4.0.8
+发布页：https://github.com/JourneyMiko8/shiyingjiliu/releases/tag/v4.0.8
 
 | 附件 | 大小（字节） | MD5 | 直链 |
 | --- | --- | --- | --- |
-| `ShiyingJiliu_v4.0.8_Setup_2026-12-30_W53.exe`（安装版） | 1,091,467,510 | `45aab5e2390d968d304e254ecdd8a02b` | [下载安装版](https://github.com/Journey805DD/-/releases/download/v4.0.8/ShiyingJiliu_v4.0.8_Setup_2026-12-30_W53.exe) |
-| `ShiyingJiliu_v4.0.8_Portable_2026-12-30_W53.zip`（绿色版） | 1,242,301,237 | `4f24d54e73fcbe816b500d15b64c81bf` | [下载绿色版](https://github.com/Journey805DD/-/releases/download/v4.0.8/ShiyingJiliu_v4.0.8_Portable_2026-12-30_W53.zip) |
+| `ShiyingJiliu_v4.0.8_Setup_2026-12-30_W53.exe`（安装版） | 1,091,467,510 | `45aab5e2390d968d304e254ecdd8a02b` | [下载安装版](https://github.com/JourneyMiko8/shiyingjiliu/releases/download/v4.0.8/ShiyingJiliu_v4.0.8_Setup_2026-12-30_W53.exe) |
+| `ShiyingJiliu_v4.0.8_Portable_2026-12-30_W53.zip`（绿色版） | 1,242,301,237 | `4f24d54e73fcbe816b500d15b64c81bf` | [下载绿色版](https://github.com/JourneyMiko8/shiyingjiliu/releases/download/v4.0.8/ShiyingJiliu_v4.0.8_Portable_2026-12-30_W53.zip) |
 
 > 普通 Git 仓库单文件上限 100 MB，因此大成品作为 Release 附件提供（单附件上限 2 GB）。若下载中断，仍可使用本地 95 MiB 分卷目录 `D:\WorkBuddy\视频下载\分卷_v4.0.8\` 与 `v4.0.8分卷合并说明.txt` 中的 `copy /b` 命令合并。
 
