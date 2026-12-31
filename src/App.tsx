@@ -1401,8 +1401,8 @@ export default function App() {
                   {!visibleTasks.length ? (
                     <div className="empty">
                       <Icon name="link" size={38} />
-                      <strong>{globalPlat === '全部' ? '暂无链接下载任务' : `「${globalPlat}」暂无下载任务`}</strong>
-                      <small>{globalPlat === '全部' ? '解析后点击「加入下载队列」；视频号下载请前往「视频号」页查看' : '可在上方平台栏切换「全部」查看其他平台'}</small>
+                      <strong>暂无下载任务</strong>
+                      {globalPlat === '全部' && <small>解析后点击「加入下载队列」；视频号下载请前往「视频号」页查看</small>}
                     </div>
                   ) : (
                     <div className="task-list">
@@ -1524,8 +1524,8 @@ export default function App() {
                 {!visibleCaptions.length ? (
                   <div className="empty">
                     <Icon name="text" size={38} />
-                    <strong>{globalPlat === '全部' ? '粘贴链接开始提取' : `「${globalPlat}」暂无文案记录`}</strong>
-                    <small>{globalPlat === '全部' ? '粘贴视频链接后本地转写口播文案，繁体自动转简体' : '可在上方平台栏切换「全部」查看其他平台'}</small>
+                    <strong>{globalPlat === '全部' ? '粘贴链接开始提取' : '暂无文案记录'}</strong>
+                    {globalPlat === '全部' && <small>粘贴视频链接后本地转写口播文案，繁体自动转简体</small>}
                   </div>
                 ) : (
                   <div className="task-list">
@@ -2806,7 +2806,7 @@ export default function App() {
                   </div>
                 )}
                 {!visibleMonItems.length ? (
-                  <div className="empty empty-tall"><Icon name="channels" size={36} /><strong>{globalPlat === '全部' ? '暂无作品' : `「${globalPlat}」暂无采集作品`}</strong><small>{globalPlat === '全部' ? '添加账号后会自动采集近期作品，也可点账号后的「采集」' : '可在上方平台栏切换「全部」查看其他平台'}</small></div>
+                  <div className="empty empty-tall"><Icon name="channels" size={36} /><strong>暂无作品</strong>{globalPlat === '全部' && <small>添加账号后会自动采集近期作品，也可点账号后的「采集」</small>}</div>
                 ) : (
                   <div className="wx-rec-grid">
                     {visibleMonItems.map((x) => (
@@ -3004,7 +3004,7 @@ export default function App() {
                   </div>
                 )}
                 {!visibleScriptItems.length ? (
-                  <div className="empty empty-tall"><Icon name="text" size={36} /><strong>{globalPlat === '全部' ? '还没有归档文案' : `「${globalPlat}」暂无归档文案`}</strong><small>{globalPlat === '全部' ? '在「口播拆解表」点「加入文案整理」，或直接粘贴文案' : '可在上方平台栏切换「全部」查看其他平台'}</small></div>
+                  <div className="empty empty-tall"><Icon name="text" size={36} /><strong>{globalPlat === '全部' ? '还没有归档文案' : '暂无归档文案'}</strong>{globalPlat === '全部' && <small>在「口播拆解表」点「加入文案整理」，或直接粘贴文案</small>}</div>
                 ) : (
                   <div style={{ display: 'grid', gap: 8 }}>
                     {visibleScriptItems.map((x) => {
