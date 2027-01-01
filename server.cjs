@@ -1122,7 +1122,7 @@ const server = http.createServer(async (req, res) => {
       ffHealth(),
       new Promise((r) => setTimeout(() => r(null), 400)),
     ])
-    return send(res, 200, { ok: true, app: '拾影·集流', version: '4.0.8', wx: await wxHealth(), ff: ff ? ff.ok : null, ffVersion: ff ? ff.version : '' })
+    return send(res, 200, { ok: true, app: '拾影·集流', version: '4.0.9', wx: await wxHealth(), ff: ff ? ff.ok : null, ffVersion: ff ? ff.version : '' })
   }
   if (p === '/api/app/shutdown' && req.method === 'POST') {
     send(res, 200, { ok: true, message: '拾影·集流 已退出' })

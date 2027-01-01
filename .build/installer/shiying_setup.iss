@@ -1,8 +1,8 @@
-; 拾影·集流 v4.0.8 安装版（Inno Setup 6）
-; 编译: .build\node_modules\innosetup\bin\ISCC.exe .build\installer\shiying_setup.iss
+; 拾影·集流 v4.0.9 安装版（Inno Setup 6）
+; 编译: node_modules\innosetup\bin\ISCC.exe .build\installer\shiying_setup.iss
 
 #define MyAppName "拾影·集流"
-#define MyAppVersion "4.0.8"
+#define MyAppVersion "4.0.9"
 #define MyAppExeName "拾影集流.exe"
 #define Src "D:\WorkBuddy\视频下载\2026-12-24_W52_拾影集流"
 
@@ -25,7 +25,7 @@ LZMANumBlockThreads=4
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 OutputDir=D:\WorkBuddy\视频下载
-OutputBaseFilename=拾影集流_v4.0.8_安装版_2026-12-30_W53
+OutputBaseFilename=拾影集流_v4.0.9_安装版_2027-01-01_W53
 ; 卸载时若用户数据( downloads / 文案 / 记录 )存在，保留不删
 
 [Messages]
@@ -48,16 +48,20 @@ Source: "{#Src}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Src}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 ; 目录（排除开发产物：build / .build / data / node_modules / .git / .workbuddy / docs 大目录 / backend 死模块）
 Source: "{#Src}\dist\*"; DestDir: "{app}\dist"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#Src}\public\*"; DestDir: "{app}\public"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Src}\public\*"; DestDir: "{app}\public"; Excludes: "favicons.db"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Src}\backend\*"; DestDir: "{app}\backend"; Excludes: "proxy.py,watermark_add.py,__pycache__,*.pyc"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Src}\tools\*"; DestDir: "{app}\tools"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#Src}\engine\*"; DestDir: "{app}\engine"; Excludes: "downloads,logs,page_snapshots,test,records.db,records.db-shm,records.db-wal,.wx_channel_mcp_token,hardware_fingerprint.json"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Src}\engine\*"; DestDir: "{app}\engine"; Excludes: "downloads,logs,page_snapshots,test,records.db,records.db-shm,records.db-wal,.wx_channel_mcp_token,hardware_fingerprint.json,config.yaml"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; 引擎 MITM 根证书（downloads 运行时目录整体排除后单独补录）
 Source: "{#Src}\engine\wx_channel\downloads\SunnyRoot.cer"; DestDir: "{app}\engine\wx_channel\downloads"; Flags: ignoreversion
+; 干净引擎默认配置（不含本机 machine_id，排除原 config.yaml 后单独补录）
+Source: "{#Src}\.build\installer\config_clean.yaml"; DestDir: "{app}\engine\wx_channel"; DestName: "config.yaml"; Flags: ignoreversion
 Source: "{#Src}\components\*"; DestDir: "{app}\components"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#Src}\runtime\*"; DestDir: "{app}\runtime"; Excludes: "__pycache__,*.pyc,*.pyo"; Flags: ignoreversion recursesubdirs createallsubdirs
-; docs 仅顶层使用手册与规范文档
-Source: "{#Src}\docs\*.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+; Scripts 为 pip 生成的一次性启动器，硬编码本机路径，应用不调用，整目录排除
+Source: "{#Src}\runtime\*"; DestDir: "{app}\runtime"; Excludes: "Scripts,__pycache__,*.pyc,*.pyo"; Flags: ignoreversion recursesubdirs createallsubdirs
+; docs 仅两份干净用户文档（其余开发方案含本机路径/示例短链，一律不进包）
+Source: "{#Src}\docs\使用手册.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "{#Src}\docs\架构说明.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 
 [Dirs]
 Name: "{app}\data"; Permissions: users-modify

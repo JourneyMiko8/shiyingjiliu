@@ -1,0 +1,21 @@
+# 微信视频号下载助手 - 分发版默认配置（不含任何本机设备标识或历史记录）
+port: 2025
+default_port: 2025
+download_dir: downloads
+download_filename_template: ""
+log_file: logs/wx_channel.log
+cloud_enabled: false
+radar_enabled: false
+auto_open_channels: true
+mcp_enabled: true
+save_page_snapshot: true
+save_page_js: false
+finder_mode: web
+finder_config: ""
+allowed_origins:
+  - 'http://127.0.0.1:2025'
+  - 'http://localhost:2025'
+  - 'http://127.0.0.1:2026'
+  - 'http://localhost:2026'
+  - 'https://channels.weixin.qq.com'
+  - 'https://mp.weixin.qq.com'
